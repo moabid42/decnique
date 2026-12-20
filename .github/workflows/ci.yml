@@ -10,8 +10,6 @@ name: CI
 #
 # Installs go through `uv`, which resolves this project's dependency set in about a second.
 on:
-  push:
-    branches: [main, dev]
   pull_request:
   workflow_dispatch:
 

@@ -126,6 +126,17 @@ def _put(event: dict, path: str, value) -> None:  # type: ignore[no-untyped-def]
         event[path] = value
 
 
+def _decode_string(value: z3.SeqRef) -> str:
+    """Expand string expressions returned by newer Z3 model printers."""
+    if z3.is_string_value(value):
+        return value.as_string()
+    if value.decl().kind() == z3.Z3_OP_SEQ_CONCAT:
+        return "".join(_decode_string(part) for part in value.children())
+    if value.decl().name() == "str.power":
+        return _decode_string(value.arg(0)) * value.arg(1).as_long()
+    return value.as_string()
+
+
 def _decode_event(occ: Occurrence, model: z3.ModelRef, paths: tuple[str, ...]) -> dict:
     ev = occ.ev
     out: dict = {"method": occ.method}
@@ -139,7 +150,7 @@ def _decode_event(occ: Occurrence, model: z3.ModelRef, paths: tuple[str, ...]) -
         sort = ev.sort_of(path)
         v = model.eval(ev.term(path), model_completion=True)
         if sort in ("string", "strings"):
-            _put(out, path, v.as_string())
+            _put(out, path, _decode_string(v))
         elif sort in ("int", "time"):
             _put(out, path, v.as_long())
         elif sort == "bool":
